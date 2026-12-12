@@ -1,9 +1,19 @@
 {
   "name": "whispr",
-  "version": "2.0.0",
-  "description": "Client-side tool that encrypts a message with AES-GCM and hides it in an image using LSB steganography",
+  "version": "3.0.0",
+  "description": "Offline client-side AES-256-GCM encryption and key-scattered LSB steganography with authenticated headers, sender signatures, and enterprise policies",
   "private": true,
+  "main": "whispr-web/whispr-core.js",
+  "types": "types/whispr-core.d.ts",
+  "bin": {
+    "whispr": "cli/whispr-cli.js"
+  },
   "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "npm run lint && npm test",
+    "lint": "node --check server.js && node --check cli/whispr-cli.js && node --check whispr-web/whispr-core.js && node --check whispr-web/whispr-worker.js && node --check whispr-web/studio.js && node --check whispr-web/script.js",
+    "self-test": "node cli/whispr-cli.js self-test",
     "test": "node --test"
   },
   "engines": {

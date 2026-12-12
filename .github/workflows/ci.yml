@@ -16,18 +16,36 @@ jobs:
         node: [20, 22]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+      - run: npm run lint
       - run: npm test
+      - run: npm run self-test
 
-  offline-guard:
+  offline-and-security-guard:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Fail on external scripts, stylesheets or images
+        with:
+          persist-credentials: false
+      - name: Fail on external resources, network calls, or unsafe DOM sinks
         run: |
-          if grep -nE '<(script|link|img)[^>]+(src|href)="(https?:)?//' whispr-web/*.html; then
-            echo "External resource found. Whispr must work offline."
+          if sed -E "s|xmlns=['\"]http://www\.w3\.org/2000/svg['\"]||g" whispr-web/*.html whispr-web/*.css | grep -inE '(https?:)?//'; then
+            echo "External URL found in HTML or CSS. Whispr must work offline."
+            exit 1
+          fi
+          if grep -nE '\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b' whispr-web/*.js; then
+            echo "Network API call found in client JS. Whispr must remain offline."
+            exit 1
+          fi
+          if grep -nE '\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval|Function)\b' whispr-web/*.js; then
+            echo "Unsafe DOM sink or dynamic code execution found in client JS."
+            exit 1
+          fi
+          if grep -inE "unsafe-inline|unsafe-eval" whispr-web/*.html whispr-web/vercel.json; then
+            echo "Weak CSP directive found."
             exit 1
           fi

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Encrypt a message with AES-GCM and hide it in an image. Runs entirely in your browser.">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+    <title>Whispr Classic - Hide Messages in Images</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366f1'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z'/></svg>">
+</head>
+<body>
+    <noscript>Whispr needs JavaScript to run.</noscript>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">Whispr</h1>
+                <p class="subtitle">Classic UI · <a href="index.html">Switch to Studio</a></p>
+                <div class="header-actions">
+                    <button id="clearSessionBtn" class="clear-btn" type="button" title="Clear all loaded images, messages, and passwords">Clear</button>
+                    <button id="darkModeToggle" class="dark-toggle" type="button" aria-label="Toggle dark mode">
+                        <svg class="alert-icon dark-hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                        </svg>
+                        <svg class="alert-icon dark-block hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <div class="tab-nav">
+                <button id="encodeTab" type="button" class="tab-button active">Encode</button>
+                <button id="decodeTab" type="button" class="tab-button">Decode</button>
+            </div>
+
+            <div id="encodeSection" class="tab-content">
+                <div class="card space-y-6">
+                    <h2 class="card-title">Hide a Secret Message</h2>
+
+                    <div class="form-group">
+                        <label class="label">Upload Cover Image (PNG/JPG)</label>
+                        <div id="encodeDropZone" class="dropzone" role="button" tabindex="0" aria-label="Choose an image to encode">
+                            <svg class="dropzone-icon" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <p class="dropzone-text">
+                                <span class="font-medium">Click to upload</span> or drag and drop
+                            </p>
+                            <p class="dropzone-subtext">PNG up to 128 MB, JPG up to 16 MB</p>
+                        </div>
+                        <input type="file" id="encodeImageInput" accept="image/png,image/jpeg" class="hidden">
+                        <div id="encodeImagePreview" class="image-preview hidden">
+                            <img id="encodePreviewImg" class="preview-img" alt="Cover image preview">
+                            <p id="encodeImageInfo" class="image-info"></p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="secretMessage" class="label">Secret Message</label>
+                        <textarea id="secretMessage" rows="4" class="textarea" autocomplete="off" spellcheck="false" placeholder="Enter your secret message here..."></textarea>
+                        <div class="capacity-info">
+                            <span id="messageLength">0 characters</span>
+                            <span id="capacityInfo"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="encodePassword" class="label">Password (Recommended)</label>
+                        <input type="password" id="encodePassword" class="input" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Optional, but required for real secrecy">
+                        <p id="passwordStrength" class="help-text">Without a password, anyone using Whispr can read the message. Set a strong passphrase for real secrecy.</p>
+                    </div>
+
+                    <button id="generateBtn" type="button" class="btn btn-primary btn-full">Generate Secret Image</button>
+
+                    <div id="encodeResult" class="result hidden">
+                        <h3 class="result-title">Your Secret Image</h3>
+                        <div class="image-preview">
+                            <img id="resultImage" class="preview-img" alt="Generated secret image">
+                            <div class="btn-group mt-4">
+                                <button id="downloadBtn" type="button" class="btn btn-success">Download Image</button>
+                                <button id="copyBtn" type="button" class="btn btn-info">Copy to Clipboard</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="decodeSection" class="tab-content hidden">
+                <div class="card space-y-6">
+                    <h2 class="card-title">Reveal Hidden Message</h2>
+
+                    <div class="form-group">
+                        <label class="label">Upload Secret Image</label>
+                        <div id="decodeDropZone" class="dropzone" role="button" tabindex="0" aria-label="Choose an image to decode">
+                            <svg class="dropzone-icon" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <p class="dropzone-text">
+                                <span class="font-medium">Click to upload</span> or drag and drop
+                            </p>
+                            <p class="dropzone-subtext">Image with hidden message</p>
+                        </div>
+                        <input type="file" id="decodeImageInput" accept="image/png,image/jpeg" class="hidden">
+                        <div id="decodeImagePreview" class="image-preview hidden">
+                            <img id="decodePreviewImg" class="preview-img" alt="Secret image preview">
+                            <p id="decodeImageInfo" class="image-info"></p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="decodePassword" class="label">Password (if used)</label>
+                        <input type="password" id="decodePassword" class="input" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Enter the password if one was set">
+                    </div>
+
+                    <button id="revealBtn" type="button" class="btn btn-secondary btn-full">Reveal Message</button>
+
+                    <div id="decodeResult" class="result hidden">
+                        <h3 class="result-title">Hidden Message</h3>
+                        <div class="revealed-message" id="revealedMessage"></div>
+                        <button id="copyMessageBtn" type="button" class="btn btn-info mt-3">Copy Message</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loadingIndicator" class="loading hidden">
+                <div class="loading-content">
+                    <div class="spinner"></div>
+                    <span>Processing...</span>
+                </div>
+            </div>
+
+            <div id="errorAlert" class="alert alert-error hidden" role="alert">
+                <div class="alert-content">
+                    <svg class="alert-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span id="errorMessage"></span>
+                    <button id="closeError" class="alert-close" type="button" aria-label="Dismiss">×</button>
+                </div>
+            </div>
+
+            <div id="successAlert" class="alert alert-success hidden" role="status">
+                <div class="alert-content">
+                    <svg class="alert-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span id="successMessage"></span>
+                    <button id="closeSuccess" class="alert-close" type="button" aria-label="Dismiss">×</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p class="mb-2">All processing happens locally in your browser. No data is sent to any server.</p>
+                <p>Hidden data does not survive JPEG compression or most messaging apps. Share the PNG as a file.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="whispr-core.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
